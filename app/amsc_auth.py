@@ -77,7 +77,12 @@ def _issuer() -> str:
 
 
 def _audience() -> list[str]:
-    raw = os.environ.get("AMSC_TOKEN_AUDIENCE", "")
+    raw = os.environ.get("AMSC_TOKEN_AUDIENCE", "").strip()
+    if raw.startswith("["):
+        values = json.loads(raw)
+        if not isinstance(values, list) or not all(isinstance(value, str) and value.strip() for value in values):
+            raise ValueError("AMSC_TOKEN_AUDIENCE JSON must contain a list of non-empty strings")
+        return values
     return [part.strip() for part in raw.split(",") if part.strip()]
 
 
