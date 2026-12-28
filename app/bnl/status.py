@@ -31,7 +31,10 @@ class BNLStatusAdapter(FacilityAdapter):
             description="Home directories accessible through the SDCC SFTP service.",
             resource_type=ResourceType.storage_filesystem,
             current_status=Status.unknown,
-            storage_operations=[StorageOperation.resolve_storage_locations],
+            storage_operations=[
+                StorageOperation.resolve_storage_locations,
+                StorageOperation.get_storage_access_endpoints,
+            ],
         )
 
     async def get_resources_for_endpoint(self, endpoint):

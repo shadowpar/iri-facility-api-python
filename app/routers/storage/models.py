@@ -75,6 +75,7 @@ class AccessProtocol(str, Enum):
     globus = "globus"
     xrootd = "xrootd"
     s3 = "s3"
+    sftp = "sftp"
 
 
 class AccessCapability(str, Enum):
@@ -98,10 +99,12 @@ class AccessEndpoint(BaseModel):
     description: Optional[str] = Field(default=None, description="Additional information about this endpoint, such as access prerequisites", examples=["Join the facility Globus group before use"])
     auth_type: str = Field(..., description="Authentication mechanism required to use this endpoint", examples=["globus"])
     capabilities: list[AccessCapability] = Field(..., description="Supported data operations")
+    uri: Optional[str] = Field(default=None, description="Connection URI for the access endpoint", examples=["globus://00000000-0000-0000-0000-000000000000/", "sftp://user@sftp.example.org"])
     # Globus-specific
     endpoint_id: Optional[str] = Field(default=None, description="Globus endpoint UUID (Globus only)", examples=["00000000-0000-0000-0000-000000000000"])
-    uri: Optional[str] = Field(default=None, description="Full Globus URI (Globus only)", examples=["globus://00000000-0000-0000-0000-000000000000/"])
     root_path: Optional[str] = Field(default=None, description="Root path within the endpoint (Globus only)", examples=["/"])
+    # SFTP-specific
+    username: Optional[str] = Field(default=None, description="Login username for the SFTP endpoint")
     # XRootD-specific
     endpoint: Optional[str] = Field(default=None, description="XRootD server address (XRootD only)", examples=["root://endpoint.example/"])
     # S3-specific

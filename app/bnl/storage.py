@@ -3,6 +3,7 @@
 import asyncio
 import os
 import ssl
+from urllib.parse import quote
 
 from fastapi import HTTPException
 import ldap3
@@ -10,7 +11,7 @@ from ldap3.core.exceptions import LDAPException
 from ldap3.utils.conv import escape_filter_chars
 
 from app.routers.storage.facility_adapter import FacilityAdapter
-from app.routers.storage.models import AccessPermissions, LogicalName, StorageInstance, StorageIntent
+from app.routers.storage.models import AccessCapability, AccessEndpoint, AccessPermissions, AccessProtocol, LogicalName, StorageInstance, StorageIntent
 
 from .facility import HOME_RESOURCE_ID
 from .globus_auth import GlobusAuthMixin
@@ -18,6 +19,8 @@ from .globus_auth import GlobusAuthMixin
 
 LDAP_BASE = "cn=users,cn=accounts,dc=sdcc,dc=bnl,dc=gov"
 LDAP_CA_FILE = "/etc/iri/ldap/idm-ca.pem"
+HOME_SFTP_ID = "sdcc-home-sftp"
+SFTP_HOST = "sftp.sdcc.bnl.gov"
 
 
 def lookup_home_directory(username: str) -> str | None:
@@ -73,4 +76,18 @@ class BNLStorageAdapter(GlobusAuthMixin, FacilityAdapter):
     async def get_access_endpoints(self, resource, user, protocol, endpoint_id):
         if resource.id != HOME_RESOURCE_ID:
             raise HTTPException(404, "Storage resource not found")
-        return []
+        if protocol not in (None, AccessProtocol.sftp) or endpoint_id not in (None, HOME_SFTP_ID):
+            return []
+        if not user.username:
+            raise HTTPException(403, "No SDCC username was resolved")
+        return [AccessEndpoint(
+            id=HOME_SFTP_ID,
+            resource_id=resource.id,
+            protocol=AccessProtocol.sftp,
+            display_name="SCDF Home Directory SFTP",
+            description="Connect with your registered SDCC SSH key. The SFTP session starts in your home directory.",
+            auth_type="ssh-key",
+            capabilities=[AccessCapability.list, AccessCapability.read, AccessCapability.transfer],
+            uri=f"sftp://{quote(user.username, safe='')}@{SFTP_HOST}",
+            username=user.username,
+        )]
