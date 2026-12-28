@@ -7,6 +7,8 @@ from uuid import UUID
 MATCH_SEARCH = "https://comanage-match.sdcc.bnl.gov/match/api/1/v1/people/cilogon/iri-globus-lookup"
 REGISTRY_PEOPLE = "https://comanage.sdcc.bnl.gov/registry/api/co/2/core/v1/people"
 BNL_IDP = "66915734-43f8-46c6-af37-ec43d3536925"
+SDCC_IDP = "7f7b390d-0228-4d28-b7d3-6fc2ded5f336"
+TRUSTED_IDPS = frozenset({BNL_IDP, SDCC_IDP})
 SDCC_EPPN = re.compile(r"([a-z_][a-z0-9_.-]*)@sdcc\.bnl\.gov", re.I)
 BNL_ADDRESS = re.compile(r"[^@/\s]+@(?:sdcc\.)?bnl\.gov", re.I)
 
@@ -19,9 +21,10 @@ def bnl_evidence(claims):
     evidence = set()
     for identity in identities:
         subject = identity.get("sub")
-        if identity.get("identity_provider") != BNL_IDP:
+        provider = identity.get("identity_provider")
+        if provider not in TRUSTED_IDPS:
             continue
-        if (authenticated.get(subject) or {}).get("idp") != BNL_IDP:
+        if (authenticated.get(subject) or {}).get("idp") != provider:
             continue
         for field, kind in (("username", "eppn"), ("email", "email")):
             value = identity.get(field)
